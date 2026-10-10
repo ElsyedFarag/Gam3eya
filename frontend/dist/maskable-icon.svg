@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Background fills the full canvas edge-to-edge (no rounded corners /
+       transparent margin) - required for maskable icons, since Android
+       applies its own mask shape (circle, squircle, ...) on top and any
+       padding baked in here would create an inconsistent double-border. -->
+  <rect width="512" height="512" fill="#0E3B34"/>
+  <!-- Foreground kept within the ~80% "safe zone" (a circle of radius
+       ~204px centered at 256,256) so it's never clipped regardless of
+       which mask shape the OS applies. -->
+  <circle cx="256" cy="256" r="150" fill="#B98A2E"/>
+  <text x="256" y="298" font-family="Tajawal, sans-serif" font-size="170" font-weight="800" fill="#0E3B34" text-anchor="middle">ج</text>
+</svg>

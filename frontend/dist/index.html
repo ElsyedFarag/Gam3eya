@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Content-Security-Policy: defense-in-depth for the localStorage-based
+      access/refresh tokens in lib/api.ts (tokenStorage) - those are only
+      readable by JS running on this origin, so the main way they could
+      ever leak is a successful XSS injection running arbitrary script.
+      script-src 'self' is the line that actually matters here: it stops
+      an injected <script> tag (or a compromised third-party script) from
+      running at all, which is a stronger guarantee than trying to sanitize
+      every place user input might reach the DOM. connect-src is left at
+      https: rather than pinned to one origin because the API host is
+      driven by VITE_API_BASE_URL per deployment (see lib/api.ts) - a
+      production deployment that knows its fixed API origin should tighten
+      this to that origin specifically.
+      img-src is 'self' data: https: blob: - the blob: entry is required
+      for object URLs created client-side from a fetched Blob (e.g.
+      fetchKycDocumentUrl in hooks/useKyc.ts, used to preview a KYC
+      document image); without it the browser silently blocks the <img>
+      with a CSP violation instead of loading it. A blob: URL only ever
+      resolves within the tab that created it, so this doesn't open the
+      door to loading arbitrary remote content the way a bare https: img
+      source already does.
+      Note: only script-src/style-src/etc. are meaningful from a <meta>
+      tag - frame-ancestors and report-uri are silently ignored here and
+      would need to be set as an actual HTTP response header (at the
+      static-hosting/reverse-proxy layer) to take effect.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https://localhost:7165 wss://localhost:7165 https://gam3eya-api.runasp.net wss://gam3eya-api.runasp.net https://api.mixpanel.com https://api-eu.mixpanel.com https://api-in.mixpanel.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io; object-src 'none'; base-uri 'self'"    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0E3B34" />
+    <!--
+      iOS Safari's "Add to Home Screen" doesn't read the Web App Manifest
+      (vite-plugin-pwa auto-injects that <link rel="manifest"> tag at
+      build time - not added here to avoid a duplicate) the way Chrome/
+      Android does, so the standalone-launch behavior, icon, and title
+      need these Apple-specific tags spelled out directly.
+    -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="جمعية" />
+    <title>جمعية | إدارة الجمعيات المالية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-DY6xF8qo.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-C3nI0p1C.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
