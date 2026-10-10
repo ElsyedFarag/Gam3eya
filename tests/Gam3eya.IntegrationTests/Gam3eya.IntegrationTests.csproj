@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Full-stack integration tests: real ASP.NET Core pipeline (routing, model
+    binding, [Authorize], FluentValidation, ExceptionHandlingMiddleware, the
+    real MediatR handlers) via WebApplicationFactory<Program>, against an
+    EF Core InMemory database instead of real SQL Server - see
+    CustomWebApplicationFactory for exactly what's swapped out and why.
+
+    Not part of Gam3eya.sln, consistent with tests/Gam3eya.PaymobTests - run
+    it directly:
+        dotnet test tests/Gam3eya.IntegrationTests
+    TargetFramework/Nullable/ImplicitUsings come from the root
+    Directory.Build.props and package versions from Directory.Packages.props
+    (Microsoft.EntityFrameworkCore.InMemory and Microsoft.AspNetCore.Mvc.Testing
+    were already pinned there before this project existed).
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gam3eya.API\Gam3eya.API.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Application\Gam3eya.Application.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Contracts\Gam3eya.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Domain\Gam3eya.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Infrastructure\Gam3eya.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

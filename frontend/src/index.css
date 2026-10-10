@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* Enables the dark: variant based on a ".dark" class on <html> (toggled
+   by useThemeStore) instead of Tailwind v4's default, which only follows
+   the OS-level prefers-color-scheme media query - this app needs a
+   manual toggle the user can override regardless of their OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ---- Typography ---- */
+  --font-display: "Tajawal", "IBM Plex Sans Arabic", sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Tajawal", sans-serif;
+
+  /* ---- Nile teal (primary) ---- */
+  --color-nile-950: #08211d;
+  --color-nile-900: #0e3b34;
+  --color-nile-800: #124a41;
+  --color-nile-700: #146356;
+  --color-nile-600: #1a7a68;
+  --color-nile-500: #1d8571;
+  --color-nile-400: #3fa38e;
+  --color-nile-200: #a9d9cc;
+  --color-nile-100: #dcf0ea;
+  --color-nile-50: #f1f9f6;
+
+  /* ---- Gold (accent / money) ---- */
+  --color-gold-700: #9a7326;
+  --color-gold-600: #b98a2e;
+  --color-gold-500: #cc9c3c;
+  --color-gold-400: #d9ae5f;
+  --color-gold-200: #eeddb3;
+  --color-gold-100: #f7eed9;
+
+  /* ---- Sand (surface) ---- */
+  --color-sand-50: #faf8f3;
+  --color-sand-100: #f4f0e6;
+  --color-sand-200: #e9e2d0;
+
+  /* ---- Status ---- */
+  --color-success-600: #2f8f5b;
+  --color-success-100: #e1f3ea;
+  --color-warning-600: #b9832e;
+  --color-warning-100: #f7ecd9;
+  --color-danger-600: #c1443a;
+  --color-danger-100: #f8e5e3;
+  --color-info-600: #2c6fa8;
+  --color-info-100: #e3edf6;
+
+  --radius-card: 1rem;
+}
+
+html {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  /* Defense-in-depth against horizontal scroll on phones: every layout
+     piece in this app (sidebar drawer, dropdowns, tables) is already
+     built to fit the viewport, but this is a cheap guard against any
+     one-off overflow (a long unbroken string, a third-party widget like
+     react-phone-number-input's country list, a recharts tooltip, etc.)
+     slipping a few pixels past 100vw and letting the whole page pan
+     sideways on touch.
+
+     overflow-x: hidden on just <body> is not reliable on iOS Safari -
+     an overflowing descendant can still make the page rubber-band/pan
+     horizontally, revealing a shifted crop of the *entire* page (this
+     is RTL, so the hidden slice ends up on the left instead of the
+     right). Repeating the guard on #root, plus pinning width to 100%
+     so nothing here can grow past the viewport in the first place,
+     closes that gap.
+
+     `clip` rather than `hidden`: with `hidden`, the CSS overflow spec
+     forces the *other* axis (overflow-y, left at its default `visible`
+     here) to compute to `auto` as well - turning #root into its own
+     independent scroll container. Sidebar.tsx's `position: sticky` then
+     sticks relative to that new container instead of the real page, so
+     on any page taller than one screen the sidebar looks clipped/cut
+     short instead of tracking the full scroll. `clip` produces the same
+     "nothing escapes past this box" guarantee without ever forcing
+     overflow-y, so the page's real scroll (and the sidebar's sticky
+     behavior relative to it) stays intact. */
+  width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-sand-50);
+  color: var(--color-nile-950);
+  font-feature-settings: "tnum" 1;
+}
+
+/* Dark mode base: <body>'s own background/text. Every component (Card,
+   Sidebar, Topbar, Button, Input, Modal, Table, Tabs, Badge, etc.) and
+   every page carries its own dark: variants alongside the light-mode
+   classes, toggled together by the "dark" class on <html> above. */
+.dark body {
+  background-color: var(--color-nile-950);
+  color: var(--color-sand-50);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-nile-200);
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background-color: var(--color-nile-700);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-nile-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.pattern-weave {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(217, 174, 95, 0.16) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* Modal.tsx references animate-[fadeIn_0.15s_ease-out] but no @keyframes
+   named "fadeIn" previously existed anywhere in the app - Tailwind's
+   arbitrary animate-[] value silently no-ops without a matching
+   @keyframes rule, so the backdrop fade was never actually animating. */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Used for the "found user" result card (contact search in the invite /
+   add-member forms) - a small settle-in so the match doesn't just pop
+   into place. */
+@keyframes scaleIn {
+  from { opacity: 0; transform: translateY(2px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

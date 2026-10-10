@@ -1,0 +1,42 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+    gzip_min_length 1024;
+
+    # Security headers (CSP, frame-ancestors, ...). NOTE: nginx drops any
+    # server-level add_header in a location that declares its own add_header,
+    # so this snippet is include'd inside every location below instead of
+    # being set once here.
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Hashed filenames from the Vite build (main.[hash].js etc.) are safe
+    # to cache forever - a content change always ships under a new name.
+    location ~* \.(?:js|css|woff2?|png|jpg|jpeg|svg|ico)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # index.html itself must never be cached - it's what references the
+    # current hashed asset names, so a stale cached copy would keep
+    # pointing at assets from a previous deploy that may no longer exist.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # React Router (BrowserRouter) handles routing client-side - any path
+    # that isn't a real static file (e.g. a deep link to /groups/123)
+    # must still be served index.html so the SPA can boot and take over,
+    # instead of Nginx returning its own 404.
+    location / {
+        try_files $uri $uri/ /index.html;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+}

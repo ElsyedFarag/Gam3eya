@@ -1,0 +1,91 @@
+/* تخصيص شكل مكتبة react-phone-number-input عشان تتماشى مع تصميم التطبيق */
+
+.gam3eya-phone-input .PhoneInput {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: 1px solid var(--color-nile-200);
+  background-color: #fff;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.gam3eya-phone-input .PhoneInput:focus-within {
+  border-color: var(--color-nile-500);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-nile-500) 15%, transparent);
+}
+
+.gam3eya-phone-input.has-error .PhoneInput {
+  border-color: var(--color-danger-600);
+}
+
+.gam3eya-phone-input.has-error .PhoneInput:focus-within {
+  border-color: var(--color-danger-600);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger-600) 15%, transparent);
+}
+
+.gam3eya-phone-input .PhoneInputCountry {
+  margin-inline-end: 0;
+  gap: 0.35rem;
+}
+
+.gam3eya-phone-input .PhoneInputCountrySelect {
+  cursor: pointer;
+}
+
+.gam3eya-phone-input .PhoneInputCountryIcon {
+  box-shadow: none;
+  border-radius: 2px;
+  width: 1.4em;
+}
+
+.gam3eya-phone-input .PhoneInputCountrySelectArrow {
+  opacity: 0.6;
+  color: var(--color-nile-700);
+}
+
+.gam3eya-phone-input .PhoneInputInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--color-nile-950);
+  font-family: var(--font-body);
+}
+
+.gam3eya-phone-input .PhoneInputInput::placeholder {
+  color: rgba(8, 33, 29, 0.35);
+}
+
+.gam3eya-phone-input .PhoneInput--disabled {
+  background-color: var(--color-sand-100);
+  cursor: not-allowed;
+}
+
+/* Dark mode - this library's markup isn't Tailwind, so it can't take
+   dark: utility classes the way the rest of the app's inputs do (see
+   Input.tsx's fieldBase); these overrides target the same elements
+   above by hand. */
+.dark .gam3eya-phone-input .PhoneInput {
+  border-color: var(--color-nile-700);
+  background-color: var(--color-nile-900);
+}
+
+.dark .gam3eya-phone-input .PhoneInputCountrySelectArrow {
+  color: var(--color-sand-200);
+}
+
+.dark .gam3eya-phone-input .PhoneInputInput {
+  color: var(--color-sand-50);
+}
+
+.dark .gam3eya-phone-input .PhoneInputInput::placeholder {
+  color: rgba(250, 248, 243, 0.35);
+}
+
+.dark .gam3eya-phone-input .PhoneInput--disabled {
+  background-color: var(--color-nile-800);
+}

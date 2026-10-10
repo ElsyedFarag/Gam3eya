@@ -1,0 +1,11 @@
+root = true
+
+[*.cs]
+# Every controller/handler in this solution declares its dependencies with a
+# classic constructor and readonly fields. That is a deliberate, consistent
+# style choice, so Visual Studio's "use primary constructor" suggestion
+# (IDE0290) is turned off rather than followed in one file and not the other -
+# primary constructor parameters are also mutable and captured, which is a
+# poorer fit for injected services than readonly fields.
+csharp_style_prefer_primary_constructors = false:none
+dotnet_diagnostic.IDE0290.severity = none

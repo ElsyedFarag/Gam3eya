@@ -1,0 +1,16 @@
+<Project>
+
+  <!--
+    Properties shared by every project in the solution. Keeping them here
+    avoids five copies of the same TargetFramework/Nullable/ImplicitUsings
+    settings drifting out of sync across Gam3eya.Domain, Gam3eya.Application,
+    Gam3eya.Infrastructure, Gam3eya.Contracts and Gam3eya.API.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+</Project>

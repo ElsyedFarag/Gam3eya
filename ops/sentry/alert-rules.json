@@ -1,0 +1,106 @@
+[
+  {
+    "name": "Gam3eya: new issue",
+    "actionMatch": "all",
+    "filterMatch": "all",
+    "frequency": 30,
+    "conditions": [
+      {
+        "id": "sentry.rules.conditions.first_seen_event.FirstSeenEventCondition"
+      }
+    ],
+    "filters": [
+      {
+        "id": "sentry.rules.filters.event_attribute.EventAttributeFilter",
+        "attribute": "message",
+        "match": "nc",
+        "value": "[BackgroundJob:"
+      }
+    ],
+    "actions": [
+      {
+        "id": "sentry.mail.actions.NotifyEmailAction",
+        "targetType": "IssueOwners",
+        "targetIdentifier": "",
+        "fallthroughType": "ActiveMembers"
+      }
+    ]
+  },
+  {
+    "name": "Gam3eya: issue regressed",
+    "actionMatch": "all",
+    "filterMatch": "all",
+    "frequency": 60,
+    "conditions": [
+      {
+        "id": "sentry.rules.conditions.regression_event.RegressionEventCondition"
+      }
+    ],
+    "filters": [
+      {
+        "id": "sentry.rules.filters.event_attribute.EventAttributeFilter",
+        "attribute": "message",
+        "match": "nc",
+        "value": "[BackgroundJob:"
+      }
+    ],
+    "actions": [
+      {
+        "id": "sentry.mail.actions.NotifyEmailAction",
+        "targetType": "IssueOwners",
+        "targetIdentifier": "",
+        "fallthroughType": "ActiveMembers"
+      }
+    ]
+  },
+  {
+    "name": "Gam3eya: error spike (20+ events in 1h)",
+    "actionMatch": "all",
+    "filterMatch": "all",
+    "frequency": 60,
+    "conditions": [
+      {
+        "id": "sentry.rules.conditions.event_frequency.EventFrequencyCondition",
+        "value": 20,
+        "interval": "1h",
+        "comparisonType": "count"
+      }
+    ],
+    "filters": [],
+    "actions": [
+      {
+        "id": "sentry.mail.actions.NotifyEmailAction",
+        "targetType": "IssueOwners",
+        "targetIdentifier": "",
+        "fallthroughType": "ActiveMembers"
+      }
+    ]
+  },
+  {
+    "name": "Gam3eya: background job alert",
+    "actionMatch": "all",
+    "filterMatch": "all",
+    "frequency": 30,
+    "conditions": [
+      {
+        "id": "sentry.rules.conditions.every_event.EveryEventCondition"
+      }
+    ],
+    "filters": [
+      {
+        "id": "sentry.rules.filters.event_attribute.EventAttributeFilter",
+        "attribute": "message",
+        "match": "co",
+        "value": "[BackgroundJob:"
+      }
+    ],
+    "actions": [
+      {
+        "id": "sentry.mail.actions.NotifyEmailAction",
+        "targetType": "IssueOwners",
+        "targetIdentifier": "",
+        "fallthroughType": "ActiveMembers"
+      }
+    ]
+  }
+]

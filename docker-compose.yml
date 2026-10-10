@@ -1,0 +1,158 @@
+networks:
+  gam3eya-network:
+
+volumes:
+  # SQL Server's own data files - without this the whole database is lost
+  # every time the container is recreated (not just restarted).
+  mssql-data:
+  # Uploaded avatars (see LocalAvatarStorageService) - lives outside the
+  # api container so re-deploying the image doesn't wipe every user's
+  # profile picture.
+  avatar-uploads:
+  # KYC identity documents (national ID photos - see
+  # LocalKycDocumentStorageService). Separate volume from avatar-uploads
+  # on purpose: this one holds far more sensitive data, so it's called
+  # out distinctly here as a reminder when setting up backups/access
+  # controls on whatever host actually runs this in production.
+  kyc-uploads:
+  # Redis's append-only file - without this, every CachingBehaviour entry
+  # (and anything else cached here later) is lost on container recreate.
+  # Harmless to lose (it's a cache, everything behind it still works,
+  # just slower until it warms back up), so this volume is a "nice to
+  # have" rather than the correctness-critical one mssql-data is.
+  redis-data:
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: gam3eya-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      # Express is free and plenty for this project's scale; switch to
+      # Standard/Enterprise only if you outgrow its 10GB-per-database and
+      # 1GB-buffer-pool limits.
+      MSSQL_PID: Express
+    ports:
+      # Exposed on the host only for connecting a local SQL client
+      # (SSMS/Azure Data Studio) to inspect the data - the api service
+      # below reaches this over the internal gam3eya-network instead, so
+      # it's safe to remove this in a real deployment where nothing on
+      # the host needs direct DB access.
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - gam3eya-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: gam3eya-redis
+    # Only used as CachingBehaviour's backing store (see
+    # AddDistributedCaching) - nothing here is a system of record, so the
+    # default in-memory persistence-on-restart behavior is fine without
+    # extra Redis config.
+    command: ["redis-server", "--save", "60", "1"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gam3eya-network
+    restart: unless-stopped
+
+  api:
+    build:
+      # Root context - see the comment at the top of
+      # src/Gam3eya.API/Dockerfile for why.
+      context: .
+      dockerfile: src/Gam3eya.API/Dockerfile
+    container_name: gam3eya-api
+    depends_on:
+      sqlserver:
+        # Waits for SQL Server to actually accept connections, not just
+        # for its container process to start - Program.cs runs
+        # `dbContext.Database.MigrateAsync()` on boot, which fails
+        # outright if it races SQL Server's own startup.
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      # See .env.example - copy it to .env and fill in real values
+      # (or your secret manager's equivalent) before running this.
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Overrides whatever ConnectionStrings__DefaultConnection is set to
+      # in .env: "sqlserver" below is this compose network's hostname for
+      # the service above, not a value anyone would put in a plain .env
+      # file. TrustServerCertificate=True is fine here because traffic to
+      # "sqlserver" never leaves the compose network's internal bridge.
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=Gam3eyaDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true;Encrypt=False;"
+      # Same reasoning - "redis" is this compose network's hostname for
+      # the service above. If this is ever unset/unreachable,
+      # AddDistributedCaching falls back to an in-process cache instead
+      # of failing to boot (see its doc comment), so this is a
+      # perf/scaling concern, not an availability one.
+      ConnectionStrings__Redis: "redis:6379"
+    volumes:
+      - avatar-uploads:/app/wwwroot/uploads
+      - kyc-uploads:/app/kyc-uploads
+    ports:
+      - "5000:8080"
+    networks:
+      - gam3eya-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the JS bundle at build time (see frontend/Dockerfile)
+        # - point this at wherever the api service is actually reachable
+        # from an end user's browser, not at the internal compose network
+        # (a browser outside this docker-compose stack can't resolve the
+        # "api" hostname).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5000/api/v1}
+        # Browser error monitoring. Empty = disabled. The DSN is a public
+        # ingest key (safe to ship in a JS bundle), unlike the API's secrets.
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_APP_RELEASE: ${VITE_APP_RELEASE:-}
+        VITE_MIXPANEL_TOKEN: ${VITE_MIXPANEL_TOKEN:-}
+        VITE_MIXPANEL_API_HOST: ${VITE_MIXPANEL_API_HOST:-}
+    container_name: gam3eya-frontend
+    environment:
+      # Browser-reachable origin of the API (scheme + host + port, no path).
+      # Drives connect-src / img-src / report-uri in the CSP header.
+      API_ORIGIN: ${API_ORIGIN:-http://localhost:5000}
+      # Start in report-only; switch to Content-Security-Policy once
+      # /api/v1/csp-report shows no legitimate violations.
+      CSP_HEADER_NAME: ${CSP_HEADER_NAME:-Content-Security-Policy-Report-Only}
+      # Origin of the Sentry ingest endpoint (e.g. https://o123.ingest.sentry.io)
+      # so connect-src lets the browser SDK report. Leave empty when
+      # VITE_SENTRY_DSN is empty.
+      SENTRY_ORIGIN: ${SENTRY_ORIGIN:-}
+      # Origin of the analytics API (https://api.mixpanel.com or https://api-eu.mixpanel.com)
+      # so connect-src lets the browser send events. Empty when VITE_MIXPANEL_TOKEN is empty.
+      ANALYTICS_ORIGIN: ${ANALYTICS_ORIGIN:-}
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    networks:
+      - gam3eya-network
+    restart: unless-stopped

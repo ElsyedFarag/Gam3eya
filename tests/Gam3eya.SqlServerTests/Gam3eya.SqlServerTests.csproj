@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Concurrency tests against a REAL SQL Server (Docker, via Testcontainers).
+    EF's InMemory provider has no row-level locking and ignores RowVersion, so
+    "two requests race for the same balance" can only be tested here - see the
+    comments in tests/Gam3eya.IntegrationTests/WalletMoneyFlowTests.cs.
+
+    Separate project on purpose: the everyday suite stays Docker-free and fast.
+    Every test here is skipped (not failed) when Docker isn't reachable.
+        dotnet test tests/Gam3eya.SqlServerTests
+    Not part of Gam3eya.sln, same as the other test projects.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reuse the JSON helpers instead of copying them. -->
+    <Compile Include="..\Gam3eya.IntegrationTests\TestJson.cs" Link="TestJson.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gam3eya.API\Gam3eya.API.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Application\Gam3eya.Application.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Contracts\Gam3eya.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Domain\Gam3eya.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Infrastructure\Gam3eya.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

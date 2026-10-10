@@ -1,0 +1,20 @@
+# Rendered by the nginx image's envsubst step (see Dockerfile) into
+# /etc/nginx/snippets/security-headers.conf.
+#
+# CSP_HEADER_NAME is either:
+#   Content-Security-Policy              -> enforce
+#   Content-Security-Policy-Report-Only  -> log violations only (default for
+#                                           the first rollout - flip to
+#                                           enforce once /api/v1/csp-report
+#                                           stays quiet for a week)
+#
+# index.html still carries a <meta> CSP that is always enforced; this header
+# adds what <meta> cannot express (frame-ancestors, report-uri) and pins
+# connect-src/img-src to the API origin instead of any https: host.
+add_header ${CSP_HEADER_NAME} "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: ${API_ORIGIN}; connect-src 'self' ${API_ORIGIN} ${SENTRY_ORIGIN} ${ANALYTICS_ORIGIN}; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri ${API_ORIGIN}/api/v1/csp-report" always;
+
+add_header X-Robots-Tag "${ROBOTS_TAG}" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;

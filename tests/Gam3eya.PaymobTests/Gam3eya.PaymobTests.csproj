@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for the Paymob integration (intention request, error handling, HMAC verification,
+    method -> integration-id mapping, configuration diagnostics). No network, no database, no real keys.
+
+    Not part of Gam3eya.sln on purpose; run it directly:
+        dotnet test tests/Gam3eya.PaymobTests
+    (add it to the solution with:  dotnet sln add tests/Gam3eya.PaymobTests)
+    TargetFramework/Nullable/ImplicitUsings come from the root Directory.Build.props and the
+    package versions from Directory.Packages.props.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gam3eya.Application\Gam3eya.Application.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Contracts\Gam3eya.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Domain\Gam3eya.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Gam3eya.Infrastructure\Gam3eya.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

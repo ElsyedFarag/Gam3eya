@@ -1,0 +1,50 @@
+# Staging = a full, isolated copy of the production stack for testing a
+# release BEFORE it reaches real users. Use it as an overlay on the base file:
+#
+#   docker compose -p gam3eya-staging \
+#     -f docker-compose.yml -f docker-compose.staging.yml \
+#     --env-file .env.staging up -d --build
+#
+# What makes it safe to run next to (or on the same host as) production:
+#   * `-p gam3eya-staging` namespaces the network and EVERY named volume
+#     (database, uploads, KYC documents, Redis) - staging can never read or
+#     overwrite production data;
+#   * different host ports (below) so both stacks can coexist;
+#   * its own env file (.env.staging) - own DB password, own JWT key, Paymob
+#     TEST credentials, own Sentry environment - so a staging token is not
+#     valid in production and staging can never move real money;
+#   * ASPNETCORE_ENVIRONMENT stays Production on purpose: staging must run the
+#     same startup checks and code paths as production, otherwise it can't
+#     catch production-only failures (the whole point of having it).
+#
+# `!override` replaces the base file's list instead of appending to it
+# (needs Docker Compose >= 2.24).
+
+services:
+  sqlserver:
+    container_name: gam3eya-staging-sqlserver
+    ports: !override
+      - "14331:1433"
+
+  redis:
+    container_name: gam3eya-staging-redis
+
+  api:
+    container_name: gam3eya-staging-api
+    env_file: !override
+      - .env.staging
+    environment:
+      Sentry__Environment: staging
+    ports: !override
+      - "5100:8080"
+
+  frontend:
+    container_name: gam3eya-staging-frontend
+    environment:
+      # Never let search engines index a test copy of the site.
+      ROBOTS_TAG: "noindex, nofollow"
+      # Staging enforces the CSP from day one: it is where a CSP mistake
+      # should break loudly, not on production.
+      CSP_HEADER_NAME: Content-Security-Policy
+    ports: !override
+      - "8081:80"
